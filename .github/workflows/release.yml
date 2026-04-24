@@ -1,0 +1,50 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set version from tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+
+      - name: Build plugin zip
+        run: |
+          zip -r wordpress-backup-${{ github.ref_name }}.zip updraftplus/ \
+            --exclude "*.git*" \
+            --exclude "*/.DS_Store" \
+            --exclude "*/Thumbs.db"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "wordpress-backup ${{ github.ref_name }}"
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: wordpress-backup-${{ github.ref_name }}.zip
+          body: |
+            ## Install
+
+            1. Download `wordpress-backup-${{ github.ref_name }}.zip` below
+            2. WordPress Admin → Plugins → Add New → Upload Plugin
+            3. Upload the zip and activate
+
+            ## NAS Setup
+
+            See [plugin-analysis.md](https://github.com/${{ github.repository }}/blob/main/plugin-analysis.md) for full NAS backup configuration (SMB/NFS, no premium required).
+
+            ## Upstream
+
+            Based on [UpdraftPlus v${{ steps.version.outputs.VERSION }}](https://wordpress.org/plugins/updraftplus/) — GPLv3
